@@ -11,6 +11,30 @@
     font-display: swap;
     src: url("assets/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
 }
+@font-face {
+    font-family: "Poppins";
+    font-weight: 400;
+    font-display: swap;
+    src: url("assets/poppins-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-weight: 500;
+    font-display: swap;
+    src: url("assets/poppins-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-weight: 600;
+    font-display: swap;
+    src: url("assets/poppins-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Poppins";
+    font-weight: 700;
+    font-display: swap;
+    src: url("assets/poppins-latin-700-normal.woff2") format("woff2");
+}
 :root {
     color-scheme: dark;
     --canvas: #09090b;
@@ -287,8 +311,7 @@ h1 {
     font-variant-numeric: tabular-nums;
 }
 .out-of-date .total,
-.out-of-date strong {
-    color: var(--fg-muted);
+.result-bar.out-of-date strong {
     text-decoration: line-through;
 }
 
@@ -620,105 +643,370 @@ input[type="file"]::file-selector-button {
 .logo-preview {
     margin: 0.5rem 0 0.75rem;
 }
-.logo-slot:not(:empty) {
-    margin-bottom: 1.25rem;
-}
-.logo-preview img,
-.logo-slot img {
+.logo-preview img {
     display: block;
     max-width: min(100%, 15rem);
     max-height: 5rem;
 }
-.dark-logo img {
-    padding: 0.5rem;
-    background: #fff;
-    border-radius: var(--radius-control);
-}
 
 /* Result */
-.print-title {
-    display: none;
+.required-note {
+    margin: 0 0 0.75rem;
 }
-.details dd {
-    overflow-wrap: anywhere;
-}
-.missing {
-    margin: 0.5rem 0 0;
-    padding-left: 1.25rem;
-}
-.result {
-    /* Very large amounts scroll inside the card instead of widening the page. */
-    overflow-x: auto;
-    padding: 1.25rem;
-    background: var(--surface);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-card);
-}
-.result h2 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 500;
-}
-.total {
-    margin: 0;
-    font-size: clamp(2.25rem, 9vw, 3.5rem);
-    font-weight: 650;
-    letter-spacing: -0.035em;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-    font-variant-numeric: tabular-nums;
-}
-.empty {
-    margin: 0.25rem 0 0;
-    color: var(--fg-secondary);
-}
-.figures {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 2rem;
-    margin: 1rem 0 0;
-}
-.figures dt {
+.draft-note {
+    margin: 0 0 0.75rem;
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--cyan);
     color: var(--fg-secondary);
     font-size: 0.875rem;
 }
-.figures dd {
+.empty {
     margin: 0;
-    font-variant-numeric: tabular-nums;
-}
-table {
-    width: 100%;
-    margin-top: 1.5rem;
-    border-collapse: collapse;
-    font-size: 0.9375rem;
-    font-variant-numeric: tabular-nums;
-}
-caption {
-    padding-bottom: 0.5rem;
-    text-align: left;
-    font-weight: 500;
-}
-th,
-td {
-    padding: 0.625rem 0 0.625rem 0.75rem;
-    border-top: 1px solid var(--hairline);
-    text-align: right;
-    font-weight: 400;
+    padding: 2rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
     color: var(--fg-secondary);
-}
-th:first-child {
-    padding-left: 0;
-    text-align: left;
-}
-.active th,
-.active td {
-    color: var(--fg);
 }
 .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+/* The invoice: an A4 page that is 1031 units wide and 1458 high. Every size below is in
+   those units, so the page looks the same at any size on screen and in print. */
+.workspace {
+    overflow-x: auto;
+    padding: 1.5rem;
+    background: #bababa;
+}
+.paper {
+    --ink: #464152;
+    --u: calc(100cqw / 1031);
+    container-type: inline-size;
+    position: relative;
+    min-width: 38rem;
+    background: #fff;
+    box-shadow: 0.75rem 0.75rem 1.25rem -0.25rem rgba(0, 0, 0, 0.25);
+    color: #000;
+    font-family: "Poppins", Arial, sans-serif;
+}
+.paper::before {
+    /* Keeps the A4 height when the invoice is short. */
+    content: "";
+    float: left;
+    padding-top: calc(1458 / 1031 * 100%);
+}
+.paper::after {
+    content: "";
+    display: block;
+    clear: both;
+}
+.paper p,
+.paper h2,
+.paper h3,
+.paper dl,
+.paper dd {
+    margin: 0;
+}
+.paper > * {
+    width: calc(859.5 * var(--u));
+    margin-left: calc(85.5 * var(--u));
+}
+.paper p,
+.paper dd,
+.item-name {
+    overflow-wrap: anywhere;
+}
+/* The top and bottom margins of every page. */
+.paper > :first-child {
+    margin-top: calc(84.5 * var(--u));
+}
+.paper > :last-child {
+    margin-bottom: calc(84.5 * var(--u));
+}
+.paper + .paper {
     margin-top: 1.5rem;
+}
+.inv-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(145 * var(--u));
+    padding: calc(10 * var(--u)) 0;
+    background: var(--ink);
+    color: #fff;
+}
+.inv-title {
+    padding: calc(5.5 * var(--u)) 0 0 calc(64 * var(--u));
+}
+.inv-title h2 {
+    font-size: calc(80 * var(--u));
+    font-weight: 700;
+    line-height: calc(66 * var(--u));
+    letter-spacing: calc(4.7 * var(--u));
+}
+.paper .inv-title p {
+    margin: calc(5.5 * var(--u)) 0 0 calc(5 * var(--u));
+    font-size: calc(22 * var(--u));
+    font-weight: 600;
+    line-height: calc(28 * var(--u));
+    letter-spacing: calc(1 * var(--u));
+}
+.inv-brand {
+    flex: none;
+    width: calc(329 * var(--u));
+    padding: calc(4 * var(--u)) calc(10 * var(--u)) 0 calc(14 * var(--u));
+    text-align: center;
+}
+.logo-slot:empty {
+    display: none;
+}
+.logo-slot img {
+    display: block;
+    max-width: calc(290 * var(--u));
+    height: calc(54 * var(--u));
+    margin: 0 auto calc(5 * var(--u));
+    object-fit: contain;
+}
+.logo-slot:only-child img {
+    height: calc(90 * var(--u));
+    margin-bottom: 0;
+}
+.inv-name {
+    font-size: calc(21 * var(--u));
+    line-height: calc(26 * var(--u));
+    letter-spacing: calc(1.6 * var(--u));
+    text-transform: uppercase;
+}
+.inv-name strong {
+    font-weight: 700;
+}
+.inv-tagline {
+    font-size: calc(13 * var(--u));
+    line-height: calc(19 * var(--u));
+    letter-spacing: calc(2 * var(--u));
+}
+.paper > .inv-date {
+    width: calc(861.5 * var(--u));
+    height: calc(26 * var(--u));
+    margin: calc(21 * var(--u)) 0 0 calc(85.5 * var(--u));
+    font-size: calc(18 * var(--u));
+    font-weight: 600;
+    line-height: calc(26 * var(--u));
+    letter-spacing: calc(1.5 * var(--u));
+    text-align: right;
+}
+.inv-parties {
+    display: grid;
+    /* Contact widens to the left for a long email address, before it has to wrap. */
+    grid-template-columns: calc(278 * var(--u)) 1fr fit-content(calc(365 * var(--u)));
+    min-height: calc(207 * var(--u));
+    padding: calc(18 * var(--u)) 0 calc(30 * var(--u)) calc(26 * var(--u));
+}
+.inv-parties > div {
+    padding-right: calc(16 * var(--u));
+}
+.inv-parties h3,
+.inv-parties p {
+    font-size: calc(16 * var(--u));
+    font-weight: 600;
+    line-height: calc(26 * var(--u));
+    letter-spacing: calc(0.8 * var(--u));
+}
+.inv-parties h3 {
+    position: relative;
+    top: calc(-1.2 * var(--u));
+    font-size: calc(18 * var(--u));
+    font-weight: 400;
+    letter-spacing: calc(0.55 * var(--u));
+    text-transform: uppercase;
+}
+.party-name {
+    text-transform: uppercase;
+}
+.inv-parties > .inv-contact {
+    min-width: calc(277.5 * var(--u));
+    padding: calc(9 * var(--u)) 0 0;
+    text-align: right;
+}
+.inv-parties .inv-contact h3 {
+    top: 0;
+    margin-right: calc(-1.5 * var(--u));
+    font-weight: 600;
+    letter-spacing: calc(0.6 * var(--u));
+}
+.inv-parties .inv-contact p {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(19 * var(--u));
+    min-height: calc(33.5 * var(--u));
+    font-size: calc(15.5 * var(--u));
+    font-weight: 400;
+    line-height: calc(20 * var(--u));
+    letter-spacing: calc(0.3 * var(--u));
+}
+.inv-contact svg {
+    flex: none;
+    overflow: visible;
+    width: calc(24 * var(--u));
+    height: calc(24 * var(--u));
+}
+.inv-items {
+    background: #f2f2f2;
+}
+.inv-items table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.inv-items th,
+.inv-items td {
+    height: calc(62.2 * var(--u));
+    padding: 0;
+    font-size: calc(15.5 * var(--u));
+    font-weight: 400;
+    line-height: calc(20 * var(--u));
+    letter-spacing: calc(0.33 * var(--u));
+    text-align: left;
+    white-space: nowrap;
+}
+.inv-items th {
+    height: calc(70.5 * var(--u));
+    padding-top: calc(11 * var(--u));
+    font-size: calc(22 * var(--u));
+    font-weight: 700;
+    letter-spacing: calc(0.8 * var(--u));
+}
+.inv-items tbody tr {
+    border-top: 1px solid var(--ink);
+}
+.inv-items th:nth-child(1) {
+    width: calc(104 * var(--u));
+    padding-left: calc(25 * var(--u));
+}
+.inv-items td:nth-child(1) {
+    padding-right: calc(28 * var(--u));
+    text-align: center;
+}
+.inv-items th:nth-child(2) {
+    width: calc(399 * var(--u));
+}
+.inv-items .item-name {
+    padding: calc(10 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)) 0;
+    white-space: normal;
+}
+.inv-items th:nth-child(3) {
+    width: calc(109 * var(--u));
+}
+.inv-items td:nth-child(3) {
+    padding-right: calc(10 * var(--u));
+}
+.inv-items th:nth-child(4),
+.inv-items td:nth-child(4) {
+    width: calc(76 * var(--u));
+    text-align: center;
+}
+.inv-items th:nth-child(5),
+.inv-items td:nth-child(5) {
+    width: calc(171.5 * var(--u));
+    padding-left: calc(50 * var(--u));
+}
+.inv-items td:nth-child(5) {
+    padding-right: calc(10 * var(--u));
+}
+.inv-lower {
+    display: grid;
+    grid-template-columns: 1fr minmax(calc(376.5 * var(--u)), auto);
+    align-items: start;
+    break-inside: avoid;
+}
+.inv-lower > div {
+    padding-right: calc(24 * var(--u));
+}
+.inv-thanks {
+    padding-top: calc(83 * var(--u));
+    color: var(--ink);
+    font-size: calc(22 * var(--u));
+    font-weight: 600;
+    line-height: calc(30 * var(--u));
+    letter-spacing: calc(0.8 * var(--u));
+}
+.inv-lower h3,
+.inv-terms h3 {
+    font-size: calc(18 * var(--u));
+    font-weight: 600;
+    line-height: calc(26 * var(--u));
+    letter-spacing: calc(0.5 * var(--u));
+}
+.inv-lower h3 {
+    margin-top: calc(69 * var(--u));
+}
+.paper .inv-payment {
+    margin-top: calc(10.5 * var(--u));
+    font-size: calc(16 * var(--u));
+    line-height: calc(26 * var(--u));
+    letter-spacing: calc(0.5 * var(--u));
+}
+.inv-payment div {
+    display: grid;
+    grid-template-columns: calc(120 * var(--u)) 1fr;
+}
+.inv-payment dt {
+    font-weight: 500;
+}
+.inv-payment dd::before {
+    content: ": ";
+}
+/* The amounts share one column, which widens to the left for large totals. */
+.inv-sums {
+    display: grid;
+    grid-template-columns: 1fr minmax(calc(121.5 * var(--u)), auto);
+    align-content: end;
+    min-height: calc(167.5 * var(--u));
+    padding-top: calc(35 * var(--u));
+}
+.inv-sums div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    font-size: calc(18 * var(--u));
+    line-height: calc(29.5 * var(--u));
+    letter-spacing: calc(0.5 * var(--u));
+}
+.inv-sums dt {
+    padding: 0 calc(16 * var(--u)) 0 calc(24 * var(--u));
+    font-weight: 700;
+    white-space: nowrap;
+}
+.inv-sums dd {
+    padding-right: calc(10 * var(--u));
+    font-weight: 500;
+    white-space: nowrap;
+}
+.inv-sums .inv-total {
+    margin-top: calc(12.5 * var(--u));
+    background: var(--ink);
+    color: #fff;
+    font-size: calc(22 * var(--u));
+    line-height: calc(61 * var(--u));
+}
+.inv-sums .inv-total dd {
+    font-weight: 600;
+}
+.inv-terms {
+    padding-top: calc(51 * var(--u));
+}
+.paper > .inv-terms:first-child {
+    padding-top: 0;
+}
+.inv-terms p {
+    padding-right: calc(20 * var(--u));
+    margin-top: calc(11 * var(--u));
+    font-size: calc(13.5 * var(--u));
+    line-height: calc(20 * var(--u));
+    letter-spacing: calc(0.33 * var(--u));
 }
 summary {
     min-height: 44px;
@@ -727,27 +1015,6 @@ summary {
     font-weight: 500;
     cursor: pointer;
     border-radius: var(--radius-control);
-}
-.item-name {
-    overflow-wrap: anywhere;
-}
-.note {
-    margin: 1rem 0 0;
-    color: var(--fg-secondary);
-    font-size: 0.875rem;
-}
-
-@media (max-width: 30rem) {
-    .optional {
-        display: none;
-    }
-    table {
-        font-size: 0.875rem;
-    }
-    td,
-    th {
-        padding-left: 0.5rem;
-    }
 }
 @media (min-width: 40rem) {
     .container {
@@ -804,9 +1071,6 @@ summary {
         grid-template-columns: 25rem minmax(0, 1fr);
         gap: 3rem;
     }
-    .result {
-        padding: 2rem;
-    }
 }
 @media (prefers-reduced-motion: no-preference) {
     html {
@@ -818,16 +1082,14 @@ summary {
         transition: none !important;
     }
 }
+@page {
+    size: A4 portrait;
+    margin: 0;
+}
 @media print {
     :root {
         color-scheme: light;
         --canvas: #fff;
-        --surface: #fff;
-        --elevated: #fff;
-        --hairline: #d4d4d8;
-        --fg: #111827;
-        --fg-secondary: #374151;
-        --cyan: #0369a1;
     }
     .site-header,
     .site-footer,
@@ -837,44 +1099,55 @@ summary {
     form {
         display: none;
     }
-    /* The order of a normal invoice: who it is for, the items, then the total. */
-    .result {
-        display: flex;
-        flex-direction: column;
-        padding: 0;
-        border: 0;
-    }
-    .dark-logo img {
-        padding: 0;
-        background: none;
-        border-radius: 0;
-    }
-    .print-title {
-        display: block;
-        margin: 0;
-        font-size: 2rem;
-        font-weight: 650;
-    }
-    .result table {
-        order: 1;
-    }
-    .result .figures:not(.details) {
-        order: 2;
-    }
-    .result h2 {
-        order: 3;
-        margin-top: 1.5rem;
-    }
-    .total {
-        order: 4;
-    }
-    .optional {
-        display: table-cell;
-    }
-    tr {
-        break-inside: avoid;
-    }
+    body,
     .layout {
         display: block;
+        min-height: 0;
+    }
+    main.container {
+        max-width: none;
+        padding: 0;
+    }
+    .workspace {
+        overflow: visible;
+        padding: 0;
+        background: none;
+    }
+    .paper {
+        --u: calc(210mm / 1031);
+        container-type: normal;
+        width: 210mm;
+        min-width: 0;
+        /* A new page starts and ends with the same margin as the first one. */
+        padding: calc(84.5 * var(--u)) 0;
+        box-decoration-break: clone;
+        box-shadow: none;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .paper::before {
+        display: none;
+    }
+    .paper + .paper {
+        margin-top: 0;
+        break-before: page;
+    }
+    .paper > :first-child {
+        margin-top: 0;
+    }
+    .paper > :last-child {
+        margin-bottom: 0;
+    }
+    .inv-items tr,
+    .inv-terms {
+        break-inside: avoid;
+    }
+    /* Only an unfinished invoice says so, in the empty space at the top of the page. */
+    .draft-note {
+        position: absolute;
+        top: 8mm;
+        left: 17.4mm;
+        z-index: 1;
+        color: #000;
     }
 }

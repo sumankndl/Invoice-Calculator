@@ -7,6 +7,23 @@ function info(string $id, string $label, string $text): void
                             <span class="tip" role="tooltip" id="<?php echo $id; ?>"><?php echo $text; ?></span>
 <?php
 }
+
+// One optional line of text for the invoice.
+function detail(array $form, string $name, string $label, string $mode = 'text'): void
+{
+?>
+                    <div class="field">
+                        <label for="<?php echo $name; ?>"><?php echo $label; ?></label>
+                        <input class="plain" type="text" inputmode="<?php echo $mode; ?>" autocomplete="off" maxlength="120" id="<?php echo $name; ?>" name="<?php echo $name; ?>" value="<?php echo e($form[$name]); ?>">
+                    </div>
+<?php
+}
+
+// Keeps a group open when something in it is filled in.
+function group_open(array $form, array $names): string
+{
+    return implode('', array_intersect_key($form, array_flip($names))) === '' ? '' : ' open';
+}
 ?>
             <form action="." method="post">
                 <!-- Pressing Enter uses the first button in a form, so it must be Calculate, not Remove. -->
@@ -15,12 +32,12 @@ function info(string $id, string $label, string $text): void
                 <!-- On small screens this stays at the top while the form is in view. -->
                 <a class="result-bar" href="#result_heading">
 <?php if ($totals): ?>
-                    <span>Invoice total <strong><?php echo money($totals['total']); ?></strong></span>
+                    <span><?php echo $draft ? 'Draft total' : 'Invoice total'; ?> <strong><?php echo money($totals['total']); ?></strong></span>
 <?php if ($form['discount'] !== 'none'): ?>
                     <span>Discount <strong><?php echo $totals['percent']; ?>%</strong></span>
 <?php endif; ?>
 <?php else: ?>
-                    <span><?php echo $missing[0] ?? 'Your result will show here'; ?></span>
+                    <span>Your invoice total will show here</span>
 <?php endif; ?>
                 </a>
 
@@ -51,6 +68,7 @@ function info(string $id, string $label, string $text): void
                 </div>
 
                 <div class="items">
+                    <p class="hint required-note"><span aria-hidden="true">*</span> Required</p>
 <?php $first_error = array_key_first($item_errors); ?>
 <?php foreach ($form['items'] as $i => $item): ?>
 <?php $error = $item_errors[$i] ?? []; ?>
@@ -60,23 +78,23 @@ function info(string $id, string $label, string $text): void
                             <input class="plain" type="text" autocomplete="off" maxlength="200" id="description_<?php echo $i; ?>" name="items[<?php echo $i; ?>][description]" value="<?php echo e($item['description']); ?>">
                         </div>
                         <div class="field<?php echo isset($error['quantity']) ? ' invalid' : ''; ?>">
-                            <label for="quantity_<?php echo $i; ?>">Quantity</label>
-                            <input class="plain" type="text" inputmode="decimal" autocomplete="off" id="quantity_<?php echo $i; ?>" name="items[<?php echo $i; ?>][quantity]" value="<?php echo e($item['quantity']); ?>"<?php if (isset($error['quantity'])): ?> aria-invalid="true" aria-describedby="error_<?php echo $i; ?>"<?php endif; ?><?php echo $first_error === $i && isset($error['quantity']) && !$errors ? ' autofocus' : ''; ?>>
+                            <label for="quantity_<?php echo $i; ?>">Quantity <span aria-hidden="true">*</span></label>
+                            <input class="plain" type="text" inputmode="decimal" autocomplete="off" id="quantity_<?php echo $i; ?>" name="items[<?php echo $i; ?>][quantity]" required value="<?php echo e($item['quantity']); ?>"<?php if (isset($error['quantity'])): ?> aria-invalid="true" aria-describedby="quantity_error_<?php echo $i; ?>"<?php endif; ?><?php echo $first_error === $i && isset($error['quantity']) && !$errors ? ' autofocus' : ''; ?>>
                         </div>
                         <div class="field has-info<?php echo isset($error['price']) ? ' invalid' : ''; ?>">
-                            <label for="price_<?php echo $i; ?>">Price each</label>
+                            <label for="price_<?php echo $i; ?>">Price each <span aria-hidden="true">*</span></label>
 <?php if ($i === 0): ?>
 <?php info('price_help', 'About prices', 'The price of one, before the discount and GST. You can type 1250, 1,250 or 1.2k.'); ?>
 <?php endif; ?>
                             <div class="money">
                                 <span aria-hidden="true">$</span>
-                                <input type="text" inputmode="decimal" autocomplete="off" id="price_<?php echo $i; ?>" name="items[<?php echo $i; ?>][price]" value="<?php echo e($item['price']); ?>"<?php if (isset($error['price'])): ?> aria-invalid="true" aria-describedby="error_<?php echo $i; ?>"<?php endif; ?><?php echo $first_error === $i && !isset($error['quantity']) && !$errors ? ' autofocus' : ''; ?>>
+                                <input type="text" inputmode="decimal" autocomplete="off" id="price_<?php echo $i; ?>" name="items[<?php echo $i; ?>][price]" required value="<?php echo e($item['price']); ?>"<?php if (isset($error['price'])): ?> aria-invalid="true" aria-describedby="price_error_<?php echo $i; ?>"<?php endif; ?><?php echo $first_error === $i && !isset($error['quantity']) && !$errors ? ' autofocus' : ''; ?>>
                             </div>
                         </div>
                         <button type="submit" class="secondary remove" name="change" value="remove-<?php echo $i; ?>" formnovalidate aria-label="Remove item <?php echo $i + 1; ?>" title="Remove item <?php echo $i + 1; ?>">&times;</button>
-<?php if ($error): ?>
-                        <p class="error" id="error_<?php echo $i; ?>"><?php echo implode(' ', $error); ?></p>
-<?php endif; ?>
+<?php foreach ($error as $field => $message): ?>
+                        <p class="error" id="<?php echo $field; ?>_error_<?php echo $i; ?>"><?php echo $message; ?></p>
+<?php endforeach; ?>
                     </div>
 <?php endforeach; ?>
 <?php if (count($form['items']) < MAX_ITEMS): ?>
@@ -92,8 +110,40 @@ function info(string $id, string $label, string $text): void
 <?php info('gst_help', 'About GST', 'Takes off any discount first, then adds 10%. Leave this off if your prices already include GST.'); ?>
                 </div>
 
-                <details class="extra"<?php echo $form['number'] . $form['seller'] . $form['customer'] !== '' || isset($errors['date']) ? ' open' : ''; ?>>
-                    <summary>Logo and details for printing (optional)</summary>
+                <details class="extra"<?php echo isset($errors['adjustment']) ? ' open' : group_open($form, ['adjustment', 'adjustment_label']); ?>>
+                    <summary>Other adjustment</summary>
+                    <div class="pair">
+                        <div class="field">
+                            <label for="adjustment_label">What it is for</label>
+                            <input class="plain" type="text" autocomplete="off" maxlength="40" placeholder="Adjustment" id="adjustment_label" name="adjustment_label" value="<?php echo e($form['adjustment_label']); ?>">
+                        </div>
+                        <div class="field<?php echo isset($errors['adjustment']) ? ' invalid' : ''; ?>">
+                            <label for="adjustment">Amount ($)</label>
+                            <input class="plain" type="text" autocomplete="off" maxlength="20" id="adjustment" name="adjustment" value="<?php echo e($form['adjustment']); ?>"<?php if (isset($errors['adjustment'])): ?> aria-invalid="true" aria-describedby="adjustment_error"<?php endif; ?>>
+<?php if (isset($errors['adjustment'])): ?>
+                            <p class="error" id="adjustment_error"><?php echo $errors['adjustment']; ?></p>
+<?php endif; ?>
+                        </div>
+                    </div>
+                    <p class="hint">Such as delivery or a deposit already paid. Type a minus to take money off, such as -50. It is added after GST, so no GST is worked out on it.</p>
+                </details>
+
+                <div class="pair">
+                    <div class="field">
+                        <label for="number">Invoice number</label>
+                        <input class="plain" type="text" autocomplete="off" maxlength="50" id="number" name="number" value="<?php echo e($form['number']); ?>">
+                    </div>
+                    <div class="field<?php echo isset($errors['date']) ? ' invalid' : ''; ?>">
+                        <label for="date">Date</label>
+                        <input class="plain" type="date" id="date" name="date" value="<?php echo e($form['date']); ?>"<?php if (isset($errors['date'])): ?> aria-invalid="true" aria-describedby="date_error"<?php endif; ?>>
+<?php if (isset($errors['date'])): ?>
+                        <p class="error" id="date_error"><?php echo $errors['date']; ?></p>
+<?php endif; ?>
+                    </div>
+                </div>
+
+                <details class="extra"<?php echo group_open($form, ['seller_name', 'seller_tagline', 'seller_street', 'seller_city', 'seller_extra', 'phone', 'email', 'website']); ?>>
+                    <summary>Your logo and business</summary>
                     <!-- No name on these, so the browser never sends them. See logo.js. -->
                     <div class="field js-only">
                         <label for="logo">Your logo</label>
@@ -104,26 +154,34 @@ function info(string $id, string $label, string $text): void
                         <button type="button" class="secondary" id="logo_remove" hidden>Remove logo</button>
                         <p class="hint" id="logo_note" role="status"></p>
                     </div>
-                    <div class="pair">
-                        <div class="field">
-                            <label for="number">Invoice number</label>
-                            <input class="plain" type="text" autocomplete="off" maxlength="50" id="number" name="number" value="<?php echo e($form['number']); ?>">
-                        </div>
-                        <div class="field<?php echo isset($errors['date']) ? ' invalid' : ''; ?>">
-                            <label for="date">Date</label>
-                            <input class="plain" type="date" id="date" name="date" value="<?php echo e($form['date']); ?>"<?php if (isset($errors['date'])): ?> aria-invalid="true" aria-describedby="date_error"<?php endif; ?>>
-<?php if (isset($errors['date'])): ?>
-                            <p class="error" id="date_error"><?php echo $errors['date']; ?></p>
-<?php endif; ?>
-                        </div>
-                    </div>
+<?php detail($form, 'seller_name', 'Business name'); ?>
+<?php detail($form, 'seller_tagline', 'Tagline'); ?>
+<?php detail($form, 'seller_street', 'Street address'); ?>
+<?php detail($form, 'seller_city', 'City and country'); ?>
+<?php detail($form, 'seller_extra', 'More address or business details'); ?>
+<?php detail($form, 'phone', 'Phone', 'tel'); ?>
+<?php detail($form, 'email', 'Email', 'email'); ?>
+<?php detail($form, 'website', 'Website', 'url'); ?>
+                </details>
+
+                <details class="extra"<?php echo group_open($form, ['customer_name', 'customer_street', 'customer_city', 'customer_extra']); ?>>
+                    <summary>Customer</summary>
+<?php detail($form, 'customer_name', 'Customer name'); ?>
+<?php detail($form, 'customer_street', 'Street address'); ?>
+<?php detail($form, 'customer_city', 'City and country'); ?>
+<?php detail($form, 'customer_extra', 'More address details'); ?>
+                </details>
+
+                <details class="extra"<?php echo group_open($form, ['bank_name', 'account_name', 'bsb', 'account_number', 'payment_reference', 'terms']); ?>>
+                    <summary>Payment and terms</summary>
+<?php detail($form, 'bank_name', 'Bank name'); ?>
+<?php detail($form, 'account_name', 'Account name'); ?>
+<?php detail($form, 'bsb', 'BSB'); ?>
+<?php detail($form, 'account_number', 'Account number'); ?>
+<?php detail($form, 'payment_reference', 'Payment reference'); ?>
                     <div class="field">
-                        <label for="seller">From (your name and address)</label>
-                        <textarea class="plain" rows="3" maxlength="500" id="seller" name="seller"><?php echo "\n" . e($form['seller']); ?></textarea>
-                    </div>
-                    <div class="field">
-                        <label for="customer">To (customer name and address)</label>
-                        <textarea class="plain" rows="3" maxlength="500" id="customer" name="customer"><?php echo "\n" . e($form['customer']); ?></textarea>
+                        <label for="terms">Terms and conditions</label>
+                        <textarea class="plain" rows="4" maxlength="1500" id="terms" name="terms"><?php echo "\n" . e($form['terms']); ?></textarea>
                     </div>
                 </details>
 

@@ -6,6 +6,9 @@ const form = document.querySelector('main form');
 const status = document.querySelector('#status');
 const announcer = document.querySelector('#announcer');
 const NOT_UPDATED = 'The page could not be updated, so check your connection. What you typed is still here.';
+// Fields the person has been in and left. Only these are marked when something is wrong.
+const visited = new WeakSet();
+let answer = null;
 let latest = 0;
 let timer;
 
@@ -23,6 +26,48 @@ function markOutOfDate(outOfDate) {
     status.textContent = outOfDate ? NOT_UPDATED : '';
 }
 
+function clearError(input) {
+    if (!input.hasAttribute('aria-invalid')) return;
+    document.getElementById(input.getAttribute('aria-describedby'))?.remove();
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    input.closest('.field').classList.remove('invalid');
+}
+
+// Shows the server's messages beside the fields they belong to.
+function showErrors() {
+    for (const input of form.querySelectorAll('input[id][name]')) {
+        // The field in use keeps what it shows until it is changed or left.
+        if (input === document.activeElement) continue;
+        clearError(input);
+        const checked = answer?.getElementById(input.id);
+        if (!checked?.hasAttribute('aria-invalid') || !visited.has(input)) continue;
+        const id = checked.getAttribute('aria-describedby');
+        (input.closest('.item') ?? input.closest('.field')).append(answer.getElementById(id).cloneNode(true));
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', id);
+        input.closest('.field').classList.add('invalid');
+    }
+}
+
+// Shows the new invoice. If nothing is finished, the last one stays as a draft,
+// unless an item was just removed, because it could still be on that one.
+function showResult(page, removed) {
+    const note = document.querySelector('.draft-note');
+    if (note && !removed && !page.querySelector('.total')) {
+        const result = document.querySelector('.result');
+        result.dataset.summary = result.dataset.summary.replace(/^Invoice total/, 'Draft total');
+        const label = document.querySelector('.result-bar span').firstChild;
+        label.textContent = label.textContent.replace('Invoice', 'Draft');
+        note.textContent = 'Draft. This is your last finished version.';
+        note.hidden = false;
+        return;
+    }
+    replace('.result', page);
+    replace('.result-bar', page);
+    document.dispatchEvent(new Event('resultchange'));
+}
+
 // Sends the form and shows the new result, unless a newer request has replaced this one.
 // The button is Add item or Remove, when one was pressed. Returns true if the page was updated.
 async function update(button) {
@@ -34,8 +79,9 @@ async function update(button) {
         if (id !== latest) return false;
         if (!page.querySelector('.result')) throw new Error('Unexpected response');
         if (button) replace('.items', page);
-        for (const selector of ['.result', '.result-bar']) replace(selector, page);
-        document.dispatchEvent(new Event('resultchange'));
+        answer = page;
+        showResult(page, button?.value.startsWith('remove'));
+        showErrors();
         markOutOfDate(false);
         const { summary } = document.querySelector('.result').dataset;
         announcer.textContent = summary ? summary.split('\n')[0] : '';
@@ -48,19 +94,28 @@ async function update(button) {
 
 form.addEventListener('input', (event) => {
     // Clear the error on a field once it is being corrected.
-    const field = event.target.closest('.field');
-    field?.classList.remove('invalid');
-    field?.querySelectorAll('.error').forEach((error) => error.remove());
-    field?.querySelectorAll('[aria-invalid]').forEach((input) => input.removeAttribute('aria-invalid'));
+    if (event.target.matches('input')) clearError(event.target);
 
     clearTimeout(timer);
     timer = setTimeout(update, 300);
 });
 
-// Loading a new page loses the invoice if the server cannot be reached, so check that first.
+form.addEventListener('focusout', (event) => {
+    visited.add(event.target);
+    // Wait until the focus has moved, because the field in use is never marked.
+    setTimeout(showErrors);
+});
+
+// Loading a new page loses the invoice if the server cannot be reached or a field is
+// wrong, so check that first.
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (await update()) form.submit();
+    if (!(await update())) return;
+    if (!answer.querySelector('[aria-invalid]')) return form.submit();
+    document.activeElement.blur();
+    form.querySelectorAll('input').forEach((input) => visited.add(input));
+    showErrors();
+    form.querySelector('[aria-invalid]')?.focus();
 });
 window.addEventListener('online', () => {
     if (document.querySelector('.out-of-date')) update();

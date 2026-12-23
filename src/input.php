@@ -31,6 +31,21 @@ function parse_hundredths(string $text): ?int
     return (int) str_replace([',', ' '], '', $match[1]) * 100 + (int) str_pad($match[2] ?? '', 2, '0');
 }
 
+// Optional text shown on the invoice. Anything left blank is left off.
+const DETAILS = [
+    'number', 'seller_name', 'seller_tagline', 'seller_street', 'seller_city', 'seller_extra',
+    'phone', 'email', 'website', 'customer_name', 'customer_street', 'customer_city', 'customer_extra',
+    'bank_name', 'account_name', 'bsb', 'account_number', 'payment_reference', 'terms', 'adjustment_label',
+];
+
+// The same as parse_hundredths(), but a minus in front is allowed.
+function parse_signed_hundredths(string $text): ?int
+{
+    preg_match('/^\s*\$?\s*([-+]?)(.*)$/Ds', str_replace("\u{2212}", '-', $text), $match);
+    $number = parse_hundredths($match[2] ?? '');
+    return $number === null ? null : ($match[1] === '-' ? -$number : $number);
+}
+
 function blank_item(): array
 {
     return ['description' => '', 'quantity' => '1', 'price' => ''];
@@ -63,11 +78,9 @@ function empty_form(DateTimeInterface $today): array
         'percent' => '',
         'items' => [blank_item()],
         'gst' => false,
-        'number' => '',
+        'adjustment' => '',
         'date' => $today->format('Y-m-d'),
-        'seller' => '',
-        'customer' => '',
-    ];
+    ] + array_fill_keys(DETAILS, '');
 }
 
 // Reads a submitted form. Returns [form values to show again, errors by field].
@@ -95,7 +108,13 @@ function read_form(array $post, DateTimeInterface $today): array
     }
     $form['gst'] = isset($post['gst']);
 
-    foreach (['number', 'date', 'seller', 'customer'] as $field) {
+    $form['adjustment'] = text_value($post['adjustment'] ?? '');
+    $adjustment = parse_signed_hundredths($form['adjustment']);
+    if ($form['adjustment'] !== '' && ($adjustment === null || abs($adjustment) > MAX_PRICE * 100)) {
+        $errors['adjustment'] = 'Enter an amount such as 25 or -50.';
+    }
+
+    foreach (['date', ...DETAILS] as $field) {
         $form[$field] = text_value($post[$field] ?? $form[$field]);
     }
     $date_ok = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $form['date'], $match) && checkdate((int) $match[2], (int) $match[3], (int) $match[1]);

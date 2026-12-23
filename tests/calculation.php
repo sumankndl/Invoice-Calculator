@@ -51,14 +51,15 @@ foreach ($totals as $n => [$percent, $items, $gst, $total]) {
 $largest = array_fill(0, MAX_ITEMS, $row('', (string) MAX_QUANTITY, (string) MAX_PRICE));
 check('largest invoice stays exact', intdiv(MAX_QUANTITY * MAX_PRICE * 100 * MAX_ITEMS, 2), invoice_totals(price_items($largest)[0], discount_form('50'))['total']);
 
-// Items: rows that are not filled in are skipped, other rows are reported by position.
+// Items: every one needs a quantity and a price. Unfinished ones are reported by position.
 [$lines, $errors] = price_items([$row('Cable', '3', '19.99'), $row('', '1', ''), $row('', '2', '1,000')]);
-check('valid items', [], $errors);
+check('unfinished item', [1 => ['price' => 'Enter a price.']], $errors);
 check('amounts', [5997, 200000], array_column($lines, 'amount'));
 check('unnamed item', 'Item 3', $lines[1]['description']);
 $problems = fn (array $items): array => array_map('array_keys', price_items($items)[1]);
 check('bad rows', [['quantity'], ['price']], $problems([$row('A', '0', '5'), $row('B', '1', 'x')]));
 check('quantity without a price', [1 => ['price']], $problems([$row('A', '1', '5'), $row('', '5', '')]));
+check('missing quantity', [['quantity']], $problems([$row('A', '', '5')]));
 check('nothing entered', [['price']], $problems([$row('', '1', '')]));
 check('too large', [['quantity', 'price']], $problems([$row('A', '100000', '100000000')]));
 check('junk input', [blank_item()], read_items('x'));
@@ -92,3 +93,12 @@ for ($cents = 0; $cents < 300000; $cents += 37) {
     }
 }
 check('percentages of amounts', [], $different);
+
+// Adjustments come after GST and can be negative.
+foreach (['25' => 2500, '-50' => -5000, '-$1,250.50' => -125050, '$-5' => -500, "\u{2212}5" => -500, '+5' => 500, '--5' => null, 'abc' => null, '' => null] as $text => $expected) {
+    check("adjustment $text", $expected, parse_signed_hundredths((string) $text));
+}
+$form = ['discount' => '10', 'percent' => '', 'gst' => true];
+foreach (['' => 9900, '20' => 11900, '-99' => 0] as $adjustment => $expected) {
+    check("total with adjustment $adjustment", $expected, invoice_totals([['amount' => 10000]], $form + ['adjustment' => (string) $adjustment])['total']);
+}

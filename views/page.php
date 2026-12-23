@@ -44,5 +44,6 @@ $footer = [
 require __DIR__ . '/footer.php';
 ?>
     <script src="logo.js"></script>
+    <script src="pages.js"></script>
 </body>
 </html>

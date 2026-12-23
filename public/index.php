@@ -17,7 +17,7 @@ $today = new DateTimeImmutable();
 $form = empty_form($today);
 $errors = [];
 $item_errors = [];
-$missing = [];
+$draft = false;
 $lines = [];
 $totals = null;
 
@@ -34,22 +34,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     [$lines, $item_errors] = price_items($form['items']);
-    if (!$errors && !$item_errors) {
+    // While something is unfinished, show a draft of the finished items.
+    // Without a usable discount and adjustment there is no total to show.
+    if ($lines && !array_intersect_key($errors, ['discount' => 0, 'percent' => 0, 'adjustment' => 0])) {
         $totals = invoice_totals($lines, $form);
-    } else {
-        // What is still needed, shown where the result would be.
-        $missing = array_values($errors);
-        foreach ($item_errors as $i => $messages) {
-            foreach ($messages as $message) {
-                $missing[] = 'Item ' . ($i + 1) . ': ' . $message;
-            }
+        if ($totals['total'] < 0) {
+            $errors['adjustment'] = 'This takes the total below zero. Enter a smaller amount.';
+            $totals = null;
         }
-        if ($change !== '') {
-            // Still filling in the form: do not mark the fields as wrong yet.
-            $errors = $item_errors = [];
-        } else {
-            http_response_code(422);
-        }
+    }
+    $draft = $errors || $item_errors;
+    if ($change !== '') {
+        // Still filling in the form: do not mark the fields as wrong yet.
+        $errors = $item_errors = [];
+    } elseif ($draft) {
+        http_response_code(422);
     }
 }
 

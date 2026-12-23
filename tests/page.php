@@ -34,7 +34,7 @@ function request(string $path, ?array $fields = null): array
 
 function total(string $body): ?string
 {
-    return preg_match('/<p class="total">([^<]*)</', $body, $match) ? $match[1] : null;
+    return preg_match('/<dd class="total">([^<]*)</', $body, $match) ? $match[1] : null;
 }
 
 function has_php_errors(string $body): bool
@@ -76,22 +76,25 @@ foreach ($posts as [$name, $fields, $total]) {
     check("$name has no PHP errors", false, has_php_errors($body));
 }
 
-// [name, fields, message]
+// [name, fields, message, total of the draft with the finished items]
 $mistakes = [
-    ['nothing sent', [], 'Item 1: Enter a price.'],
-    ['no percentage', ['discount' => 'custom', 'items' => [$item('1', '10')]], 'Enter a discount from 0 to 100'],
-    ['unknown discount', ['discount' => 'x', 'items' => [$item('1', '10')]], 'Choose one of the listed discounts.'],
-    ['zero quantity', ['items' => [$item('0', '10')]], 'Item 1: Enter a quantity above zero'],
-    ['quantity only', ['items' => [$item('1', '10'), $item('5', '')]], 'Item 2: Enter a price'],
-    ['too many items', ['items' => array_fill(0, 51, $item('1', '1'))], 'Only the first 50 items were kept'],
-    ['lists instead of text', ['discount' => ['custom'], 'items' => 'x', 'number' => ['1']], 'Choose one of the listed discounts.'],
-    ['impossible date', ['items' => [$item('1', '10')], 'date' => '2026-02-30'], 'Enter a real date'],
+    ['nothing sent', [], 'Enter a price.', null],
+    ['no percentage', ['discount' => 'custom', 'items' => [$item('1', '10')]], 'Enter a discount from 0 to 100', null],
+    ['unknown discount', ['discount' => 'x', 'items' => [$item('1', '10')]], 'Choose one of the listed discounts.', null],
+    ['zero quantity', ['items' => [$item('0', '10')]], 'Enter a quantity above zero', null],
+    ['quantity only', ['items' => [$item('1', '10'), $item('5', '')]], 'Enter a price.', '$10.00'],
+    ['too many items', ['items' => array_fill(0, 51, $item('1', '1'))], 'Only the first 50 items were kept', '$50.00'],
+    ['lists instead of text', ['discount' => ['custom'], 'items' => 'x', 'number' => ['1']], 'Choose one of the listed discounts.', null],
+    ['adjustment is text', ['items' => [$item('1', '10')], 'adjustment' => 'abc'], 'Enter an amount such as', null],
+    ['adjustment below zero', ['items' => [$item('1', '10')], 'adjustment' => '-10.01'], 'below zero', null],
+    ['impossible date', ['items' => [$item('1', '10')], 'date' => '2026-02-30'], 'Enter a real date', '$10.00'],
 ];
-foreach ($mistakes as [$name, $fields, $message]) {
+foreach ($mistakes as [$name, $fields, $message, $total]) {
     [$status, , $body] = request('/', $fields);
     check("$name status", 422, $status);
     check("$name message", true, str_contains($body, $message));
-    check("$name has no result", null, total($body));
+    check("$name draft", $total, total($body));
+    check("$name is marked as a draft", $total !== null, str_contains($body, 'class="draft-note">'));
     check("$name has no PHP errors", false, has_php_errors($body));
 }
 check('removed class rules are refused', 422, request('/', ['discount' => 'class', 'type' => 'R', 'items' => [$item('1', '10')]])[0]);
@@ -99,16 +102,35 @@ $body = request('/', ['items' => [$item('0', '')], 'change' => 'add'])[2];
 check('adding an item marks nothing as wrong', false, str_contains($body, 'aria-invalid'));
 check('adding an item adds a row', 2, substr_count($body, 'class="item"'));
 
+check('a finished invoice is not a draft', false, str_contains(request('/', ['items' => [$item('1', '10')]])[2], 'class="draft-note">'));
+check('quantity and price are required', 2, preg_match_all('/<input[^>]* name="items[^>]* required/', request('/')[2]));
+
 $html = '"></textarea><script>alert(1)</script>';
-$body = request('/', ['discount' => '10', 'percent' => $html, 'items' => [$item('1', '10', $html), $item('1', '10')], 'number' => $html, 'seller' => $html, 'customer' => $html])[2];
+$body = request('/', ['discount' => '10', 'percent' => $html, 'items' => [$item('1', '10', $html), $item('1', '10')]] + array_fill_keys(DETAILS, $html))[2];
 check('typed HTML is shown in the result', '$18.00', total($body));
 check('typed HTML is escaped', false, str_contains($body, '<script>alert'));
+
+// The invoice shows what was typed, and leaves out the parts that were left blank.
+$values = array_map(fn (string $name): string => "Value of $name", array_combine(DETAILS, DETAILS));
+$body = request('/', ['items' => [$item('2', '50', 'Cable')], 'discount' => '10', 'gst' => '1', 'date' => '2026-06-20', 'adjustment' => '-5.50'] + $values)[2];
+$invoice = substr($body, strpos($body, '<div class="paper">'));
+foreach (array_diff(DETAILS, ['seller_name']) as $name) {
+    check("invoice shows $name", true, str_contains($invoice, "Value of $name"));
+}
+foreach (['<strong>Value</strong> of seller_name', 'DATE: 20/06/2026', 'Cable', '$100.00', 'Discount (10%)', '-$10.00', 'GST (10%)', '$9.00', '-$5.50', '$93.50'] as $text) {
+    check("invoice shows $text", true, str_contains($invoice, $text));
+}
+$body = request('/', ['items' => [$item('1', '10')], 'date' => ''])[2];
+$invoice = substr($body, strpos($body, '<div class="paper">'));
+foreach (['Bill to', 'Bill from', '<h3>Contact', 'Payment Method', 'Terms &amp; Conditions', 'DATE:', 'Discount', 'GST (10%)', 'Adjustment', 'BSB'] as $text) {
+    check("blank invoice leaves out $text", false, str_contains(strstr($invoice, '<div class="actions', true), $text));
+}
 
 // Files outside public/ must not be served. PHP's server answers unknown addresses with the page itself.
 foreach (['/src/invoice.php', '/README.md', '/tests/run.php', '/.git/config', '/views/page.php', '/LICENSE'] as $path) {
     [$status, , $body] = request($path);
     check("$path stays private", true, $status === 404 || str_contains($body, '<h1>Invoice Total Calculator</h1>'));
 }
-foreach (['/main.css', '/app.js', '/logo.js', '/assets/sumanos-logo.webp'] as $path) {
+foreach (['/main.css', '/app.js', '/logo.js', '/pages.js', '/assets/sumanos-logo.webp', '/assets/poppins-latin-700-normal.woff2'] as $path) {
     check("$path loads", 200, request($path)[0]);
 }

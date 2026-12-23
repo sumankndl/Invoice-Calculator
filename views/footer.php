@@ -3,6 +3,7 @@
 //   name, tagline  the project's own identity
 //   repository     its GitHub address, used for the source, issue and licence links
 //   licence        the name of the licence in LICENSE
+//   privacy        optional extra sentence for the privacy notice
 $repository = htmlspecialchars($footer['repository']);
 
 // The copyright year is always the current year in Melbourne.
@@ -39,6 +40,9 @@ $year = (new DateTime('now', new DateTimeZone('Australia/Melbourne')))->format('
     <dialog id="privacy" aria-labelledby="privacy_heading">
         <h2 id="privacy_heading">Privacy &amp; Data Notice</h2>
         <p>What you type is sent to the server that runs this calculator, only to work out the result. The calculator does not save it.</p>
+<?php if (isset($footer['privacy'])): ?>
+        <p><?php echo htmlspecialchars($footer['privacy']); ?></p>
+<?php endif; ?>
         <p>The calculator does not use cookies, analytics or tracking.</p>
         <p>Questions: <a href="mailto:info@sumankandel.com">info@sumankandel.com</a></p>
         <form method="dialog"><button class="primary">Close</button></form>

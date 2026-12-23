@@ -1,22 +1,13 @@
-// Live results, copy, print and the privacy notice.
+// Live results, adding and removing items, copy, print and the privacy notice.
 // Without JavaScript the form still works by loading a new page.
 document.documentElement.classList.add('js');
 
 const form = document.querySelector('main form');
 const status = document.querySelector('#status');
 const announcer = document.querySelector('#announcer');
+const NOT_UPDATED = 'The page could not be updated, so check your connection. What you typed is still here.';
 let latest = 0;
 let timer;
-
-// Sends the form and returns the new page, or null if a newer request has replaced this one.
-async function send(button) {
-    const id = ++latest;
-    const response = await fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form, button) });
-    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-    if (id !== latest) return null;
-    if (!page.querySelector('.result')) throw new Error('Unexpected response');
-    return page;
-}
 
 function replace(selector, page) {
     const fresh = page.querySelector(selector);
@@ -24,20 +15,33 @@ function replace(selector, page) {
     document.querySelector(selector).replaceWith(fresh);
 }
 
+// Keeps the last result on screen, but marks it as no longer matching the form.
+function markOutOfDate(outOfDate) {
+    for (const element of document.querySelectorAll('.result, .result-bar')) {
+        element.classList.toggle('out-of-date', outOfDate);
+    }
+    status.textContent = outOfDate ? NOT_UPDATED : '';
+}
+
+// Sends the form and shows the new result, unless a newer request has replaced this one.
+// The button is Add item or Remove, when one was pressed. Returns true if the page was updated.
 async function update(button) {
     clearTimeout(timer);
+    const id = ++latest;
     try {
-        const page = await send(button);
-        if (!page) return false;
+        const response = await fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form, button) });
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        if (id !== latest) return false;
+        if (!page.querySelector('.result')) throw new Error('Unexpected response');
         if (button) replace('.items', page);
-        replace('.result', page);
-        if (page.querySelector('.rules')) replace('.rules', page);
-        status.textContent = '';
-        const result = document.querySelector('.result');
-        announcer.textContent = result.dataset.summary ? result.dataset.summary.split('\n')[0] : '';
+        for (const selector of ['.result', '.result-bar']) replace(selector, page);
+        document.dispatchEvent(new Event('resultchange'));
+        markOutOfDate(false);
+        const { summary } = document.querySelector('.result').dataset;
+        announcer.textContent = summary ? summary.split('\n')[0] : '';
         return true;
     } catch {
-        status.textContent = 'The result could not be updated. Check your connection and try again.';
+        if (id === latest) markOutOfDate(true);
         return false;
     }
 }
@@ -51,6 +55,15 @@ form.addEventListener('input', (event) => {
 
     clearTimeout(timer);
     timer = setTimeout(update, 300);
+});
+
+// Loading a new page loses the invoice if the server cannot be reached, so check that first.
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (await update()) form.submit();
+});
+window.addEventListener('online', () => {
+    if (document.querySelector('.out-of-date')) update();
 });
 
 document.addEventListener('click', async (event) => {
@@ -75,3 +88,11 @@ document.addEventListener('click', async (event) => {
         document.querySelector('#privacy').showModal();
     }
 });
+
+// Escape hides the help text until the pointer or the focus moves to something else.
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') document.documentElement.classList.add('tips-off');
+});
+for (const type of ['pointerover', 'focusin']) {
+    document.addEventListener(type, () => document.documentElement.classList.remove('tips-off'));
+}

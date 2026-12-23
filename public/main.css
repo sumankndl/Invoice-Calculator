@@ -262,6 +262,36 @@ h1 {
     min-width: 0;
 }
 
+/* The result on small screens, kept in view while the form is being filled in */
+.result-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
+    min-height: 48px;
+    margin: 0 -1.25rem 1.25rem;
+    padding: 0.5rem 1.25rem;
+    background: var(--elevated);
+    border: solid var(--hairline);
+    border-width: 1px 0;
+    color: var(--fg-secondary);
+    text-decoration: none;
+}
+.result-bar strong {
+    color: var(--fg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.out-of-date .total,
+.out-of-date strong {
+    color: var(--fg-muted);
+    text-decoration: line-through;
+}
+
 /* Form */
 .field {
     margin: 0 0 1.25rem;
@@ -318,17 +348,16 @@ legend {
     color: var(--error);
 }
 .choices {
-    display: flex;
+    position: relative;
+    display: grid;
     gap: 0.5rem;
 }
 .choices label {
-    flex: 1;
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 0.5rem;
     min-height: 48px;
-    padding: 0.375rem 0.5rem;
+    padding: 0.375rem 0.75rem;
     background: var(--surface);
     border: 1px solid var(--control-line);
     border-radius: var(--radius-control);
@@ -343,10 +372,99 @@ legend {
     background: var(--elevated);
     border-color: var(--cyan);
 }
+/* No discount, then the three fixed percentages, then custom. */
+.discounts {
+    grid-template-columns: repeat(3, 1fr);
+}
+.discounts label:has([value="none"]),
+.discounts label:has([value="custom"]) {
+    grid-column: 1 / -1;
+}
+.custom-only {
+    display: none;
+}
+form:has([value="custom"]:checked) .custom-only {
+    display: block;
+}
+.percent span {
+    padding: 0 0.875rem 0 0;
+}
+.percent input {
+    padding-left: 0.875rem;
+}
 .choices input {
     flex: none;
     margin: 0;
     accent-color: var(--cyan);
+}
+/* Help shown on hover, keyboard focus or tap. Escape hides it (see app.js). */
+.tip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: none;
+    padding: 0.625rem 0.875rem;
+    background: var(--elevated);
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius-control);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--fg);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.45;
+    cursor: default;
+}
+.has-info {
+    position: relative;
+}
+.info + .tip {
+    bottom: 100%;
+}
+.info {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: none;
+    border: 1px solid var(--control-line);
+    border-radius: 50%;
+    color: var(--fg-secondary);
+    font: inherit;
+    font-size: 0.8125rem;
+    line-height: 1;
+    cursor: help;
+}
+/* A larger area to tap, which also joins the button to its help text. */
+.info::after {
+    content: "";
+    position: absolute;
+    inset: -10px -10px 0;
+}
+.check + .info {
+    top: 10px;
+}
+.item .info {
+    top: -4px;
+}
+/* Level with the "Discount" heading, which sits above the options. */
+.choices .info {
+    top: -30px;
+}
+.choices .info + .tip {
+    bottom: calc(100% + 30px);
+}
+.info:hover,
+.info:focus {
+    border-color: var(--cyan);
+    color: var(--fg);
+}
+html:not(.tips-off) .info:hover + .tip,
+html:not(.tips-off) .info:focus + .tip,
+html:not(.tips-off) .info + .tip:hover {
+    display: block;
 }
 .primary {
     width: 100%;
@@ -414,24 +532,6 @@ legend {
 .check + .hint {
     margin-top: 0;
 }
-.with-period {
-    display: flex;
-    gap: 0.5rem;
-}
-.with-period .money {
-    flex: 1;
-    min-width: 0;
-}
-select {
-    min-height: 50px;
-    padding: 0 0.5rem;
-    background: var(--surface);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius-control);
-    color: var(--fg);
-    font: inherit;
-}
-
 /* Invoice items */
 .items {
     margin-bottom: 0.75rem;
@@ -478,7 +578,74 @@ select {
     font-size: 1.25rem;
 }
 
+/* Details for printing */
+.extra {
+    margin-bottom: 1.25rem;
+}
+.extra[open] summary {
+    margin-bottom: 0.5rem;
+}
+.pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+.pair > * {
+    min-width: 0;
+}
+textarea.plain {
+    display: block;
+    padding: 0.625rem 0.75rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+/* The logo keeps its own see-through background. */
+[hidden] {
+    display: none !important;
+}
+input[type="file"].plain {
+    padding: 0.625rem 0.75rem;
+}
+input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    background: var(--elevated);
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius-control);
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+}
+.logo-preview {
+    margin: 0.5rem 0 0.75rem;
+}
+.logo-slot:not(:empty) {
+    margin-bottom: 1.25rem;
+}
+.logo-preview img,
+.logo-slot img {
+    display: block;
+    max-width: min(100%, 15rem);
+    max-height: 5rem;
+}
+.dark-logo img {
+    padding: 0.5rem;
+    background: #fff;
+    border-radius: var(--radius-control);
+}
+
 /* Result */
+.print-title {
+    display: none;
+}
+.details dd {
+    overflow-wrap: anywhere;
+}
+.missing {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+}
 .result {
     /* Very large amounts scroll inside the card instead of widening the page. */
     overflow-x: auto;
@@ -547,44 +714,10 @@ th:first-child {
 .active td {
     color: var(--fg);
 }
-/* How full each tax bracket is */
-.fill {
-    display: block;
-    height: 6px;
-    margin-top: 0.375rem;
-    background: var(--hairline);
-    border-radius: 3px;
-    overflow: hidden;
-}
-.fill i {
-    display: block;
-    width: var(--fill);
-    height: 100%;
-    background: var(--cyan);
-}
-.applied th,
-.applied td {
-    background: var(--elevated);
-    color: var(--fg);
-    font-weight: 600;
-}
-.applied th {
-    box-shadow: inset 3px 0 var(--cyan);
-}
-.rules th:first-child {
-    padding-left: 0.75rem;
-}
-.rules th:last-child,
-.rules td:last-child {
-    padding-right: 0.75rem;
-}
 .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 1.5rem;
-}
-.rules-card {
     margin-top: 1.5rem;
 }
 summary {
@@ -594,9 +727,6 @@ summary {
     font-weight: 500;
     cursor: pointer;
     border-radius: var(--radius-control);
-}
-.rules-card table {
-    margin-top: 0.5rem;
 }
 .item-name {
     overflow-wrap: anywhere;
@@ -618,25 +748,15 @@ summary {
     th {
         padding-left: 0.5rem;
     }
-    .rules th,
-    .rules td {
-        padding-left: 0.5rem;
-    }
-    .rules th:first-child {
-        padding-left: 0.5rem;
-    }
-    .rules th:last-child,
-    .rules td:last-child {
-        padding-right: 0.5rem;
-    }
-}
-@media (min-width: 22.5rem) {
-    .rules td {
-        white-space: nowrap;
-    }
 }
 @media (min-width: 40rem) {
     .container {
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+    .result-bar {
+        margin-left: -2rem;
+        margin-right: -2rem;
         padding-left: 2rem;
         padding-right: 2rem;
     }
@@ -668,7 +788,15 @@ summary {
         padding-right: 3rem;
     }
 }
+@media (max-width: 55.99rem) {
+    html {
+        scroll-padding-top: 5rem;
+    }
+}
 @media (min-width: 56rem) {
+    .result-bar {
+        display: none;
+    }
     main {
         padding-top: 3.5rem;
     }
@@ -704,10 +832,47 @@ summary {
     .site-header,
     .site-footer,
     .intro,
-    .rules-card,
     .actions,
+    h1,
     form {
         display: none;
+    }
+    /* The order of a normal invoice: who it is for, the items, then the total. */
+    .result {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        border: 0;
+    }
+    .dark-logo img {
+        padding: 0;
+        background: none;
+        border-radius: 0;
+    }
+    .print-title {
+        display: block;
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 650;
+    }
+    .result table {
+        order: 1;
+    }
+    .result .figures:not(.details) {
+        order: 2;
+    }
+    .result h2 {
+        order: 3;
+        margin-top: 1.5rem;
+    }
+    .total {
+        order: 4;
+    }
+    .optional {
+        display: table-cell;
+    }
+    tr {
+        break-inside: avoid;
     }
     .layout {
         display: block;

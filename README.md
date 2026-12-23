@@ -23,6 +23,10 @@ php -S localhost:8000
 
 Then open http://localhost:8000.
 
+## Design
+
+The logo, colours and Geist font come from [sumankandel.com](https://sumankandel.com). Geist is used under the SIL Open Font License, in `assets/Geist-OFL.txt`.
+
 ## Test it
 
 ```

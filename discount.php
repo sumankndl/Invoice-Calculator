@@ -76,3 +76,19 @@ function parse_amount(mixed $text): ?float
     }
     return (float) str_replace(',', '', $text);
 }
+
+// The rules in discount_percent(), for showing on the page: [type, from, to, percent].
+const DISCOUNT_RULES = [
+    ['R', 0, 100, 0], ['R', 100, 250, 10], ['R', 250, 500, 25], ['R', 500, null, 30],
+    ['C', 0, null, 20],
+    ['T', 0, 500, 40], ['T', 500, null, 50],
+    ['Other', 0, null, 10],
+];
+
+function rule_range(int $from, ?int $to): string
+{
+    if ($to === null) {
+        return $from === 0 ? 'Any amount' : "\$$from and over";
+    }
+    return $from === 0 ? "Under \$$to" : "\$$from to under \$$to";
+}

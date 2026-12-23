@@ -23,9 +23,15 @@ php -S localhost:8000
 
 Then open http://localhost:8000.
 
+## Features
+
+- Up to 50 items, each with a quantity and price. The discount uses their combined subtotal.
+- Optional 10% GST, added after the discount.
+- Results update as you type, and can be copied or printed. The form also works without JavaScript.
+
 ## Design
 
-The logo, colours and Geist font come from [sumankandel.com](https://sumankandel.com). Geist is used under the SIL Open Font License, in `assets/Geist-OFL.txt`.
+The logo, colours, fonts and footer layout come from [sumankandel.com](https://sumankandel.com). Geist and JetBrains Mono are used under the SIL Open Font License, included in `assets/`.
 
 ## Test it
 

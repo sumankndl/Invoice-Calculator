@@ -1,6 +1,6 @@
 <?php
 // Run with: php tests/run.php
-require __DIR__ . '/../discount.php';
+require __DIR__ . '/../invoice.php';
 
 $failed = 0;
 $cases = [
@@ -34,6 +34,34 @@ foreach ($amounts as [$text, $expected]) {
         echo 'FAIL amount ', json_encode($text), "\n";
     }
 }
+
+function check(string $name, mixed $expected, mixed $actual): void
+{
+    global $failed;
+    if ($expected != $actual) {
+        $failed++;
+        echo "FAIL $name: expected ", json_encode($expected), ', got ', json_encode($actual), "\n";
+    }
+}
+
+// Items: blank rows are skipped, bad rows are reported by position.
+$row = fn($description, $quantity, $price) => compact('description', 'quantity', 'price');
+[$lines, $errors] = price_items([$row('Cable', '3', '19.99'), $row('', '1', ''), $row('', '2', '1,000')]);
+check('valid items', [], $errors);
+check('amounts', [59.97, 2000.0], array_column($lines, 'amount'));
+check('unnamed item', 'Item 3', $lines[1]['description']);
+check('bad rows', [0 => ['quantity'], 1 => ['price']], array_map('array_keys', price_items([$row('A', '0', '5'), $row('B', '1', 'x')])[1]));
+check('nothing entered', [0], array_keys(price_items([$row('', '1', '')])[1]));
+check('junk input', [blank_item()], read_items('x'));
+check('nested junk', [$row('', '', '')], read_items([['price' => ['1']]]));
+check('item limit', MAX_ITEMS, count(read_items(array_fill(0, 80, $row('', '1', '1')))));
+
+// Totals: the discount uses the combined subtotal, and GST is added after it.
+$one = fn($amount) => [['amount' => $amount]];
+check('no GST', ['subtotal' => 500, 'percent' => 50, 'discount' => 250, 'gst' => 0, 'total' => 250], invoice_totals($one(500), 'T', false));
+check('GST', ['subtotal' => 500, 'percent' => 50, 'discount' => 250, 'gst' => 25, 'total' => 275], invoice_totals($one(500), 'T', true));
+check('combined subtotal', 30, invoice_totals([['amount' => 250], ['amount' => 250]], 'R', false)['percent']);
+check('cents', 90.04, invoice_totals($one(100.05), 'R', false)['total']);
 
 echo $failed ? "$failed failed\n" : "All tests passed\n";
 exit($failed ? 1 : 0);

@@ -17,6 +17,16 @@ foreach ($cases as [$type, $subtotal, $expected]) {
     }
 }
 
+// The table on the page must match the discounts that are applied.
+foreach (DISCOUNT_RULES as [$type, $from, $to, $percent]) {
+    foreach ([$from, $to === null ? $from + 1000 : $to - 0.01] as $subtotal) {
+        if (abs(discount_percent($type, $subtotal) * 100 - $percent) > 0.001) {
+            $failed++;
+            echo "FAIL rule $type $subtotal\n";
+        }
+    }
+}
+
 $amounts = [['250', 250.0], ['1,250.50', 1250.5], ['$99', 99.0], ['', null], ['abc', null], ['-50', null], ['1,5', null], ['1e5', null], [null, null]];
 foreach ($amounts as [$text, $expected]) {
     if (parse_amount($text) !== $expected) {

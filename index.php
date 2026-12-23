@@ -1,71 +1,37 @@
 <?php
 
-$customer_type = filter_input(INPUT_POST, 'type');
-$invoice_subtotal = filter_input(INPUT_POST, 'subtotal');
+require __DIR__ . '/discount.php';
 
-//Switch_statements
-switch ($customer_type) {
-    case 'R' || 'r':
-         if ($invoice_subtotal < 100) {
-        $discount_percent = .0;
-        }else if ($invoice_subtotal >= 100 && $invoice_subtotal < 250) {
-        $discount_percent = .1;
-        }else if ($invoice_subtotal >= 250 && $invoice_subtotal < 500) { $discount_percent = .25;
-        }else if ($invoice_subtotal >= 500) {
-        $discount_percent = .30;
-        }
-        break;
+// filter_input gives null for a missing field and false for an array.
+$customer_type = trim((string) filter_input(INPUT_POST, 'type'));
+$subtotal_text = trim((string) filter_input(INPUT_POST, 'subtotal'));
 
-    case 'C' || 'c':
-        $discount_percent = .2;
-        break;
+$percent = $discount = $total = '';
+$errors = [];
 
-    case 'T' || 't':
-        if($invoice_subtotal < 500){
-        $discount_percent = .40;
-        }else if($invoice_subtotal >= 500){
-        $discount_percent = .50;
-        }
-        break;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $invoice_subtotal = parse_amount($subtotal_text);
 
-    default:
-        $discount_percent = .10;
-        break;
+    if ($customer_type === '') {
+        $errors[] = 'Enter a customer type.';
+    }
+    if ($invoice_subtotal === null) {
+        $errors[] = 'Invoice subtotal must be an amount of zero or more, such as 250 or 1,250.50.';
+    }
+
+    if ($errors) {
+        http_response_code(422);
+    } else {
+        $discount_percent = discount_percent($customer_type, $invoice_subtotal);
+
+        // Round the discount first, so that subtotal - discount = total on the page.
+        $discount_amount = round($invoice_subtotal * $discount_percent, 2);
+        $invoice_total = $invoice_subtotal - $discount_amount;
+
+        $percent = number_format(($discount_percent * 100));
+        $discount = number_format($discount_amount, 2);
+        $total = number_format($invoice_total, 2);
+    }
 }
 
-// Alternative way: If-else statement:
-// Customer Type: R
-// if ($customer_type == 'R' || $customer_type == 'r' ) {
-//     if ($invoice_subtotal < 100) {
-//         $discount_percent = .0;
-//     }else if ($invoice_subtotal >= 100 && $invoice_subtotal < 250) {
-//         $discount_percent = .1;
-//     }else if ($invoice_subtotal >= 250 && $invoice_subtotal < 500) { $discount_percent = .25;
-//     }else if ($invoice_subtotal >= 500) {
-//         $discount_percent = .30;
-//     }
-// // Customer Type: C
-// }else if ($customer_type == 'C' || $customer_type == 'c' ) {
-//     $discount_percent = .2;
-// // Customer Type: T
-// }else if ($customer_type == 'T' || $customer_type == 't') {
-//     if($invoice_subtotal < 500){
-//         $discount_percent = .40;
-//     }else if($invoice_subtotal >= 500){
-//         $discount_percent = .50;
-//     }
-// // Other Customers. 
-// }else {
-//     $discount_percent = .10;
-// }
-
-$discount_amount = $invoice_subtotal * $discount_percent;
-$invoice_total = $invoice_subtotal - $discount_amount;
-
-$percent = number_format(($discount_percent * 100));
-$discount = number_format($discount_amount, 2);
-$total = number_format($invoice_total, 2);
-
 include 'invoice_total.php';
-
-?>

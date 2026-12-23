@@ -155,6 +155,14 @@
         </div>
     </main>
 
-<?php include __DIR__ . '/footer.php'; ?>
+<?php
+$footer = [
+    'name' => 'Invoice Total Calculator',
+    'tagline' => 'Discounts, GST and totals',
+    'repository' => 'https://github.com/sumankndl/Invoice-Calculator',
+    'licence' => 'Apache License 2.0',
+];
+include __DIR__ . '/footer.php';
+?>
 </body>
 </html>

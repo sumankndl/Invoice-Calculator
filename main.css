@@ -2,7 +2,8 @@ body {
     font-family: Arial, Helvetica, sans-serif;
 }
 main {
-    width: 450px;
+    max-width: 450px;
+    box-sizing: border-box;
     margin: 0 auto;
     padding: 1em;
     background: white;
@@ -17,7 +18,9 @@ label {
     float: left;
     padding-right: 1em;
 }
-#data input {
+#data input,
+#data select {
+    box-sizing: border-box;
     float: left;
     width: 15em;
     margin-top: 0;
@@ -31,4 +34,7 @@ label {
 }
 br {
     clear: left;
+}
+.errors {
+    color: #b00020;
 }

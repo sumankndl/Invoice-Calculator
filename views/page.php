@@ -17,11 +17,11 @@
             <a class="brand" href="https://sumankandel.com" aria-label="Suman Kandel, main website">
                 <img src="assets/sumanos-logo.webp" alt="" width="30" height="36">
             </a>
+            <h1>Invoice Total Calculator</h1>
         </div>
     </header>
 
     <main class="container">
-        <h1>Invoice Total Calculator</h1>
         <p class="intro">Add your items, then a discount or GST if you need them, to get the invoice total.</p>
 
         <div class="layout">

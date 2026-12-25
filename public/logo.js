@@ -275,7 +275,7 @@ async function setLogo(source) {
 
     logo = { source: small, shown: result.url };
     const notes = [];
-    if (cleared === 'failed') notes.push('The background was kept because it is not one plain colour. A PNG with no background works best.');
+    if (cleared === 'failed') notes.push("The background was kept because it isn't one plain colour. A PNG with no background works best.");
     if (result.brightness < 0.2) notes.push('This logo is dark, so it may be hard to see on the dark header. Use a light version if you have one.');
     logoNote.textContent = notes.join(' ');
     showLogo();
@@ -296,7 +296,7 @@ logoInput.addEventListener('change', async () => {
     try {
         await setLogo(await readFile(file));
     } catch {
-        refuse('This file could not be opened as an image.');
+        refuse("This file couldn't be opened as an image.");
     }
 });
 

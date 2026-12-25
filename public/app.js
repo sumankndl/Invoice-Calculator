@@ -5,7 +5,7 @@ document.documentElement.classList.add('js');
 const form = document.querySelector('main form');
 const status = document.querySelector('#status');
 const announcer = document.querySelector('#announcer');
-const NOT_UPDATED = 'The page could not be updated, so check your connection. What you typed is still here.';
+const NOT_UPDATED = "The page couldn't be updated, so check your connection. What you typed is still here.";
 // Fields the person has been in and left. Only these are marked when something is wrong.
 const visited = new WeakSet();
 let answer = null;
@@ -59,7 +59,7 @@ function showResult(page, removed) {
         result.dataset.summary = result.dataset.summary.replace(/^Invoice total/, 'Draft total');
         const label = document.querySelector('.result-bar span').firstChild;
         label.textContent = label.textContent.replace('Invoice', 'Draft');
-        note.textContent = 'Draft. This is your last finished version.';
+        note.textContent = 'This is a draft, showing your last finished version.';
         note.hidden = false;
         return;
     }
@@ -135,7 +135,7 @@ document.addEventListener('click', async (event) => {
             await navigator.clipboard.writeText(document.querySelector('.result').dataset.summary);
             status.textContent = 'Result copied.';
         } catch {
-            status.textContent = 'Your browser blocked copying. Select the result and copy it instead.';
+            status.textContent = 'Your browser blocked copying. Select the result and copy it yourself.';
         }
     } else if (button.matches('[data-print]')) {
         window.print();

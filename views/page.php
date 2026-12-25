@@ -22,7 +22,7 @@
     </header>
 
     <main class="container">
-        <p class="intro">Add your items, then a discount or GST if you need them, to get the invoice total.</p>
+        <p class="intro">Add your items, plus a discount or GST if you need them, to get the total and an invoice you can print.</p>
 
         <div class="layout">
 <?php require __DIR__ . '/form.php'; ?>
@@ -39,7 +39,7 @@ $footer = [
     'tagline' => 'Discounts, GST and totals',
     'repository' => 'https://github.com/sumankndl/Invoice-Calculator',
     'licence' => 'Apache License 2.0',
-    'privacy' => 'A logo you add is not sent to the server. It is kept in this browser tab until you remove it or close the tab.',
+    'privacy' => "If you add a logo, it isn't sent to the server. It stays in this browser tab until you remove it or close the tab.",
 ];
 require __DIR__ . '/footer.php';
 ?>

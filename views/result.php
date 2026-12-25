@@ -54,7 +54,7 @@ $icons = [
 ?>
             <section class="result" aria-labelledby="result_heading"<?php if ($totals): ?> data-summary="<?php echo e($summary); ?>"<?php endif; ?>>
 <?php if ($totals): ?>
-                <p class="draft-note"<?php echo $draft ? '' : ' hidden'; ?>>Draft. Unfinished items are not included.</p>
+                <p class="draft-note"<?php echo $draft ? '' : ' hidden'; ?>>This is a draft. Unfinished items aren't included.</p>
                 <div class="workspace">
                     <div class="paper">
                         <div class="inv-header">

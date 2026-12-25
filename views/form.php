@@ -44,7 +44,7 @@ function group_open(array $form, array $names): string
                 <fieldset class="field">
                     <legend>Discount</legend>
                     <div class="choices discounts has-info">
-<?php info('discount_help', 'About the discount', 'Taken off the combined price of all items, before any GST is added. Choose Custom percentage to type your own.'); ?>
+<?php info('discount_help', 'About the discount', 'This comes off the combined price of all your items, before any GST is added. Choose Custom percentage to type your own.'); ?>
 <?php foreach (DISCOUNT_CHOICES as $value => $label): ?>
 <?php $value = (string) $value; ?>
                         <label><input type="radio" name="discount" value="<?php echo $value; ?>"<?php echo $form['discount'] === $value ? ' checked' : ''; ?>> <?php echo $label; ?></label>
@@ -84,7 +84,7 @@ function group_open(array $form, array $names): string
                         <div class="field has-info<?php echo isset($error['price']) ? ' invalid' : ''; ?>">
                             <label for="price_<?php echo $i; ?>">Price each <span aria-hidden="true">*</span></label>
 <?php if ($i === 0): ?>
-<?php info('price_help', 'About prices', 'The price of one, before the discount and GST. You can type 1250, 1,250 or 1.2k.'); ?>
+<?php info('price_help', 'About prices', 'The price of one, before any discount or GST. You can type 1250, 1,250 or 1.2k.'); ?>
 <?php endif; ?>
                             <div class="money">
                                 <span aria-hidden="true">$</span>
@@ -107,7 +107,7 @@ function group_open(array $form, array $names): string
 
                 <div class="field has-info">
                     <label class="check"><input type="checkbox" name="gst" value="1"<?php echo $form['gst'] ? ' checked' : ''; ?>> Add 10% GST after the discount</label>
-<?php info('gst_help', 'About GST', 'Takes off any discount first, then adds 10%. Leave this off if your prices already include GST.'); ?>
+<?php info('gst_help', 'About GST', 'GST is worked out after any discount comes off. Leave this off if your prices already include GST.'); ?>
                 </div>
 
                 <details class="extra"<?php echo isset($errors['adjustment']) ? ' open' : group_open($form, ['adjustment', 'adjustment_label']); ?>>
@@ -125,7 +125,7 @@ function group_open(array $form, array $names): string
 <?php endif; ?>
                         </div>
                     </div>
-                    <p class="hint">Such as delivery or a deposit already paid. Type a minus to take money off, such as -50. It is added after GST, so no GST is worked out on it.</p>
+                    <p class="hint">Use this for delivery, or a deposit already paid. Type a minus to take money off, such as -50. It's added after GST, so there's no GST on it.</p>
                 </details>
 
                 <div class="pair">
@@ -148,7 +148,7 @@ function group_open(array $form, array $names): string
                     <div class="field js-only">
                         <label for="logo">Your logo</label>
                         <input class="plain" type="file" id="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-describedby="logo_hint">
-                        <p class="hint" id="logo_hint">PNG, JPG, WebP or SVG, up to 5 MB. It stays in this browser tab and is not uploaded to the server.</p>
+                        <p class="hint" id="logo_hint">PNG, JPG, WebP or SVG, up to 5 MB. It stays in this browser tab and isn't uploaded to the server.</p>
                         <label class="check"><input type="checkbox" id="logo_clear" checked> Remove a plain background</label>
                         <div class="logo-preview" hidden></div>
                         <button type="button" class="secondary" id="logo_remove" hidden>Remove logo</button>
